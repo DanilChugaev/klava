@@ -22,6 +22,12 @@ export interface KeyboardKey {
   readonly isHome?: true;
 }
 
+export interface KeyFeedback {
+  readonly code: string;
+  readonly outcome: 'correct' | 'incorrect';
+  readonly attempt: number;
+}
+
 export type ExerciseInputRule = 'reject-incorrect';
 
 export interface TypingExercise {

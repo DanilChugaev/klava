@@ -8,6 +8,7 @@
         :style="{ gridColumn: `span ${key.width * 4}` }"
         :pressed="pressedCodes.has(key.code)"
         :target="key.code === targetCode"
+        :feedback="feedback?.code === key.code ? feedback : undefined"
         :home="key.isHome"
         :tactile="key.code === 'KeyF' || key.code === 'KeyJ'"
       >
@@ -19,11 +20,13 @@
 
 <script setup lang="ts">
 import { KEYBOARD_KEYS, KEYBOARD_ROWS } from '../keyboard';
+import type { KeyFeedback } from '../types';
 import Key from './Key.vue';
 
 defineProps<{
   pressedCodes: ReadonlySet<string>;
   targetCode?: string;
+  feedback?: KeyFeedback;
 }>();
 
 const rows = KEYBOARD_ROWS.map(row => ({

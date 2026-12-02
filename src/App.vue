@@ -49,7 +49,11 @@
       </li>
     </ol>
 
-    <Keyboard :pressed-codes="pressedCodes" :target-code="targetKey?.code" />
+    <Keyboard
+      :pressed-codes="pressedCodes"
+      :target-code="targetKey?.code"
+      :feedback="keyFeedback"
+    />
 
     <div class="game__hands">
       <TypingHands :active-finger="activeFinger" />
@@ -62,13 +66,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, onUnmounted, reactive, ref } from 'vue';
 import { useEventListener, useMagicKeys } from '@vueuse/core';
 import Keyboard from './components/Keyboard.vue';
 import TypingHands from './components/TypingHands.vue';
 import { KEYBOARD_KEYS } from './keyboard';
 import { FIRST_LEVEL } from './levels';
-import type { Finger } from './types';
+import { KEY_FEEDBACK_DURATION_MS } from './constants';
+import type { Finger, KeyFeedback } from './types';
 
 const fingerLabels: Record<Finger, string> = {
   leftPinky: 'Левый мизинец',
@@ -85,6 +90,10 @@ const fingerLabels: Record<Finger, string> = {
 const pressedCodes = reactive(new Set<string>());
 const exerciseIndex = ref<number | null>(null);
 const acceptedCharacters = ref<string[]>([]);
+const keyFeedback = ref<KeyFeedback>();
+
+let feedbackAttempt = 0;
+let feedbackTimer: number | undefined;
 
 const currentExercise = computed(() =>
   exerciseIndex.value === null
@@ -100,9 +109,14 @@ const targetKey = computed(() => {
 const activeFinger = computed(() => targetKey.value?.fingers?.[0]);
 
 useMagicKeys({ onEventFired: handleKeyboardEvent });
-useEventListener(window, 'blur', () => pressedCodes.clear());
+useEventListener(window, 'blur', () => {
+  pressedCodes.clear();
+  clearKeyFeedback();
+});
+onUnmounted(clearKeyFeedback);
 
 function startLevel(): void {
+  clearKeyFeedback();
   acceptedCharacters.value = [];
   exerciseIndex.value = 0;
 }
@@ -119,11 +133,33 @@ function handleKeyboardEvent(event: KeyboardEvent): void {
   if (!/^\S$/u.test(event.key)) return;
 
   const character = event.key.toLowerCase();
+  const isCorrect = character === exercise.target;
 
-  if (character === exercise.target) {
+  showKeyFeedback(event.code, isCorrect ? 'correct' : 'incorrect');
+
+  if (isCorrect) {
     acceptedCharacters.value.push(character);
     exerciseIndex.value = index + 1;
   }
+}
+
+function showKeyFeedback(code: string, outcome: KeyFeedback['outcome']): void {
+  clearKeyFeedback();
+
+  if (!KEYBOARD_KEYS.some(key => key.code === code)) return;
+
+  keyFeedback.value = { code, outcome, attempt: ++feedbackAttempt };
+  feedbackTimer = window.setTimeout(clearKeyFeedback, KEY_FEEDBACK_DURATION_MS);
+}
+
+function clearKeyFeedback(): void {
+  if (feedbackTimer !== undefined) {
+    window.clearTimeout(feedbackTimer);
+
+    feedbackTimer = undefined;
+  }
+
+  keyFeedback.value = undefined;
 }
 
 function updatePressedCodes(event: KeyboardEvent): void {
