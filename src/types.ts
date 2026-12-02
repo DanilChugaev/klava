@@ -21,3 +21,16 @@ export interface KeyboardKey {
   readonly fingers?: readonly Finger[];
   readonly isHome?: true;
 }
+
+export type ExerciseInputRule = 'reject-incorrect';
+
+export interface TypingExercise {
+  readonly target: string;
+  readonly inputRule: ExerciseInputRule;
+}
+
+export interface TypingLevel {
+  readonly id: string;
+  readonly title: string;
+  readonly exercises: readonly TypingExercise[];
+}
