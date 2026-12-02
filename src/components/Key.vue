@@ -4,6 +4,7 @@
       'key',
       {
         'key--pressed': pressed,
+        'key--target': target,
         'key--home': home,
         'key--tactile': tactile,
       },
@@ -16,6 +17,7 @@
 <script setup lang="ts">
 defineProps<{
   pressed?: boolean;
+  target?: boolean;
   home?: boolean;
   tactile?: boolean;
 }>();
@@ -28,17 +30,23 @@ defineProps<{
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  height: 60px;
+  height: 52px;
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius);
   font-size: 20px;
 
-  &--pressed {
-    background-color: var(--color-correct);
-  }
-
   &--home {
     border: 2px solid var(--color-text);
+  }
+
+  &--target {
+    background-color: #e2f5cf;
+    outline: 2px solid #50743e;
+    outline-offset: 1px;
+  }
+
+  &--pressed {
+    background-color: var(--color-correct);
   }
 
   &--tactile::after {

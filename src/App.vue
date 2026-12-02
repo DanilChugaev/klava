@@ -1,56 +1,109 @@
 <template>
-  <h1 style="margin-bottom: auto">Klava - тренажер клавиатуры</h1>
+  <main class="game">
+    <h1 class="game__title">{{ FIRST_LEVEL.title }}</h1>
 
-  <section :aria-label="FIRST_LEVEL.title">
-    <h2>{{ FIRST_LEVEL.title }}</h2>
+    <div
+      v-if="currentExercise && exerciseIndex !== null"
+      class="game__prompt"
+      aria-live="polite"
+    >
+      <p class="game__counter">
+        {{ exerciseIndex + 1 }} / {{ FIRST_LEVEL.exercises.length }}
+      </p>
 
-    <p v-if="currentExercise && exerciseIndex !== null" aria-live="polite">
-      Задание {{ exerciseIndex + 1 }} из {{ FIRST_LEVEL.exercises.length }}:
-      <strong>{{ currentExercise.target.toUpperCase() }}</strong>
-    </p>
+      <strong class="game__target">{{
+        currentExercise.target.toUpperCase()
+      }}</strong>
+    </div>
 
     <button
       v-else-if="exerciseIndex === null"
+      class="game__button"
       type="button"
       @click="startLevel"
     >
       Начать
     </button>
 
-    <template v-else>
+    <div v-else class="game__prompt">
       <p role="status">Уровень пройден!</p>
-      <button type="button" @click="startLevel">Повторить</button>
-    </template>
-  </section>
 
-  <Keyboard :pressed-codes="pressedCodes" />
+      <button class="game__button" type="button" @click="startLevel">
+        Повторить
+      </button>
+    </div>
 
-  <PressedKeys :keys />
+    <ol
+      v-if="exerciseIndex !== null"
+      class="game__input"
+      aria-label="Введённые буквы"
+    >
+      <li
+        v-for="(_, index) in FIRST_LEVEL.exercises"
+        :key="index"
+        class="game__cell"
+        :class="{ 'game__cell--current': index === exerciseIndex }"
+        :aria-current="index === exerciseIndex ? 'step' : undefined"
+      >
+        {{ acceptedCharacters[index]?.toUpperCase() }}
+      </li>
+    </ol>
+
+    <Keyboard :pressed-codes="pressedCodes" :target-code="targetKey?.code" />
+
+    <div class="game__hands">
+      <TypingHands :active-finger="activeFinger" />
+
+      <p v-if="activeFinger" class="game__hint">
+        {{ fingerLabels[activeFinger] }}
+      </p>
+    </div>
+  </main>
 </template>
 
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import { useEventListener, useMagicKeys } from '@vueuse/core';
-import PressedKeys from './components/PressedKeys.vue';
 import Keyboard from './components/Keyboard.vue';
+import TypingHands from './components/TypingHands.vue';
+import { KEYBOARD_KEYS } from './keyboard';
 import { FIRST_LEVEL } from './levels';
+import type { Finger } from './types';
 
-const { current } = useMagicKeys({ onEventFired: handleKeyboardEvent });
-
+const fingerLabels: Record<Finger, string> = {
+  leftPinky: 'Левый мизинец',
+  leftRing: 'Левый безымянный',
+  leftMiddle: 'Левый средний',
+  leftIndex: 'Левый указательный',
+  leftThumb: 'Левый большой',
+  rightThumb: 'Правый большой',
+  rightIndex: 'Правый указательный',
+  rightMiddle: 'Правый средний',
+  rightRing: 'Правый безымянный',
+  rightPinky: 'Правый мизинец',
+};
 const pressedCodes = reactive(new Set<string>());
-
 const exerciseIndex = ref<number | null>(null);
+const acceptedCharacters = ref<string[]>([]);
 
-const keys = computed(() => Array.from(current));
 const currentExercise = computed(() =>
-    exerciseIndex.value === null
-        ? undefined
-        : FIRST_LEVEL.exercises[exerciseIndex.value],
+  exerciseIndex.value === null
+    ? undefined
+    : FIRST_LEVEL.exercises[exerciseIndex.value],
 );
+const targetKey = computed(() => {
+  const target = currentExercise.value?.target;
+  return target
+    ? KEYBOARD_KEYS.find(key => key.symbols?.ru === target)
+    : undefined;
+});
+const activeFinger = computed(() => targetKey.value?.fingers?.[0]);
 
+useMagicKeys({ onEventFired: handleKeyboardEvent });
 useEventListener(window, 'blur', () => pressedCodes.clear());
 
 function startLevel(): void {
+  acceptedCharacters.value = [];
   exerciseIndex.value = 0;
 }
 
@@ -65,7 +118,10 @@ function handleKeyboardEvent(event: KeyboardEvent): void {
   if (event.ctrlKey || event.altKey || event.metaKey) return;
   if (!/^\S$/u.test(event.key)) return;
 
-  if (event.key.toLowerCase() === exercise.target) {
+  const character = event.key.toLowerCase();
+
+  if (character === exercise.target) {
+    acceptedCharacters.value.push(character);
     exerciseIndex.value = index + 1;
   }
 }
@@ -81,4 +137,91 @@ function updatePressedCodes(event: KeyboardEvent): void {
 }
 </script>
 
-<style lang="postcss"></style>
+<style scoped lang="postcss">
+.game {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 16px 8px;
+
+  &__title {
+    margin: 0;
+    font-size: 26px;
+  }
+
+  &__prompt {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+
+    p {
+      margin: 0;
+    }
+  }
+
+  &__counter {
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__target {
+    font-size: 68px;
+    line-height: 1.05;
+  }
+
+  &__button {
+    padding: 8px 24px;
+    border: 1px solid var(--color-text);
+    border-radius: 12px;
+    background: #e2f5cf;
+    color: var(--color-text);
+    font: inherit;
+    font-size: 20px;
+    cursor: pointer;
+  }
+
+  &__input {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 44px));
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    max-width: 410px;
+    margin: 0;
+    padding: 6px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: #fffdf8;
+    list-style: none;
+  }
+
+  &__cell {
+    display: grid;
+    place-items: center;
+    min-height: 42px;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    font-size: 26px;
+    font-weight: 600;
+
+    &--current {
+      outline: 2px solid var(--color-text);
+      outline-offset: -2px;
+    }
+  }
+
+  &__hands {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+  }
+
+  &__hint {
+    margin: 0;
+  }
+}
+</style>
