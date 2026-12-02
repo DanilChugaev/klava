@@ -3,8 +3,9 @@
     :class="[
       'key',
       {
-        'key--correct': correct === true,
-        'key--wrong': wrong === true,
+        'key--pressed': pressed,
+        'key--home': home,
+        'key--tactile': tactile,
       },
     ]"
   >
@@ -14,28 +15,40 @@
 
 <script setup lang="ts">
 defineProps<{
-  correct?: boolean;
-  wrong?: boolean;
+  pressed?: boolean;
+  home?: boolean;
+  tactile?: boolean;
 }>();
 </script>
 
 <style scoped lang="postcss">
 .key {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 60px;
+  box-sizing: border-box;
   height: 60px;
-  padding: 8px;
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius);
   font-size: 20px;
 
-  &--correct {
+  &--pressed {
     background-color: var(--color-correct);
   }
-  &--error {
-    border: 1px solid var(--color-wrong);
+
+  &--home {
+    border: 2px solid var(--color-text);
+  }
+
+  &--tactile::after {
+    position: absolute;
+    bottom: 8px;
+    width: 10px;
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+    content: '';
   }
 }
 </style>

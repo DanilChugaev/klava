@@ -1,181 +1,51 @@
 <template>
   <div class="keyboard">
-    <div v-for="(line, i) in keyboardRu" :key="line[i]" class="keyboard__line">
+    <div v-for="{ row, keys } in rows" :key="row" class="keyboard__line">
       <Key
-        v-for="key in line"
-        :key
-        :class="[
-          'keyboard__key',
-          {
-            'keyboard__key--flex': upperKeys.includes(key),
-          },
-        ]"
-        :correct="keys.includes(key)"
+        v-for="key in keys"
+        :key="key.code"
+        class="keyboard__key"
+        :style="{ gridColumn: `span ${key.width * 4}` }"
+        :pressed="pressedCodes.has(key.code)"
+        :home="key.isHome"
+        :tactile="key.code === 'KeyF' || key.code === 'KeyJ'"
       >
-        {{ key }}
+        {{ key.label }}
       </Key>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { KEYBOARD_KEYS, KEYBOARD_ROWS } from '../keyboard';
 import Key from './Key.vue';
 
 defineProps<{
-  keys: string[];
+  pressedCodes: ReadonlySet<string>;
 }>();
 
-const keyboardEn = [
-  [
-    '`',
-    '1',
-    '2',
-    '3',
-    '4',
-    '5',
-    '6',
-    '7',
-    '8',
-    '9',
-    '0',
-    '-',
-    '=',
-    'backspace',
-    'pageup',
-  ],
-  [
-    'tab',
-    'q',
-    'w',
-    'e',
-    'r',
-    't',
-    'y',
-    'u',
-    'i',
-    'o',
-    'p',
-    '[',
-    ']',
-    '\\',
-    'pagedown',
-  ],
-  [
-    'capslock',
-    'a',
-    's',
-    'd',
-    'f',
-    'g',
-    'h',
-    'j',
-    'k',
-    'l',
-    ';',
-    "''",
-    'enter',
-    'home',
-  ],
-  ['shift', '`', 'z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '/', 'shift'],
-  [
-    'control',
-    'alt',
-    'meta',
-    'space',
-    'meta',
-    'alt',
-    'arrowleft',
-    'arrowup',
-    'arrowdown',
-    'arrowright',
-  ],
-];
-const keyboardRu = [
-  [
-    '`',
-    '1',
-    '2',
-    '3',
-    '4',
-    '5',
-    '6',
-    '7',
-    '8',
-    '9',
-    '0',
-    '-',
-    '=',
-    'backspace',
-    'pageup',
-  ],
-  [
-    'tab',
-    'й',
-    'ц',
-    'у',
-    'к',
-    'е',
-    'н',
-    'г',
-    'ш',
-    'щ',
-    'з',
-    'х',
-    'ъ',
-    'enter',
-    'pagedown',
-  ],
-  [
-    'capslock',
-    'ф',
-    'ы',
-    'в',
-    'а',
-    'п',
-    'р',
-    'о',
-    'л',
-    'д',
-    'ж',
-    'э',
-    'ё',
-    'home',
-  ],
-  ['shift', ']', 'я', 'ч', 'с', 'м', 'и', 'т', 'ь', 'б', 'ю', '/', 'shift'],
-  [
-    'control',
-    'alt',
-    'meta',
-    'space',
-    'meta',
-    'alt',
-    'arrowleft',
-    'arrowup',
-    'arrowdown',
-    'arrowright',
-  ],
-];
-const upperKeys = ['tab', 'capslock', 'shift', 'backspace', 'enter', 'space'];
+const rows = KEYBOARD_ROWS.map(row => ({
+  row,
+  keys: KEYBOARD_KEYS.filter(key => key.row === row),
+}));
 </script>
 
 <style scoped lang="postcss">
 .keyboard {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
+  width: 100%;
+  overflow-x: auto;
 
   &__line {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: repeat(60, minmax(0, 1fr));
+    min-width: 640px;
   }
 
   &__key {
-    text-transform: uppercase;
-
-    &--flex {
-      flex: 1;
-    }
+    margin-inline: 3px;
   }
 }
 </style>
