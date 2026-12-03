@@ -46,6 +46,7 @@ defineProps<{
   box-sizing: border-box;
   min-width: 0;
   height: var(--key-height);
+  padding: 4px;
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius);
   overflow-wrap: anywhere;
