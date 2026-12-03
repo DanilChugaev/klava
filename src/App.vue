@@ -194,18 +194,23 @@ function updatePressedCodes(event: KeyboardEvent): void {
 
 <style scoped lang="postcss">
 .game {
+  --key-height: clamp(34px, min(4.8vw, 7.2vh), 76px);
+  --key-gap: clamp(2px, 0.45vw, 8px);
+  --key-font-size: clamp(11px, 1.56vw, 28px);
+  --hands-width: clamp(230px, min(24vw, 44vh), 480px);
+
   box-sizing: border-box;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: 12px;
-  width: 100%;
+  gap: clamp(8px, 1.4vh, 20px);
+  width: min(100%, clamp(760px, 55vw, 1240px));
   min-width: 0;
-  padding: 16px 8px;
+  padding: clamp(8px, 1.8vh, 24px) clamp(6px, 1vw, 20px);
 
   &__title {
     margin: 0;
-    font-size: 26px;
+    font-size: clamp(22px, min(2vw, 3.8vh), 38px);
   }
 
   &__prompt {
@@ -224,11 +229,12 @@ function updatePressedCodes(event: KeyboardEvent): void {
 
   &__intro {
     gap: 6px;
-    font-size: 18px;
+    max-width: 44ch;
+    font-size: clamp(16px, min(1.4vw, 2.6vh), 25px);
   }
 
   &__target {
-    font-size: 68px;
+    font-size: clamp(44px, min(5.3vw, 9.5vh), 104px);
     line-height: 1.05;
   }
 
@@ -251,11 +257,10 @@ function updatePressedCodes(event: KeyboardEvent): void {
   &__input {
     box-sizing: border-box;
     display: grid;
-    grid-template-columns: repeat(8, minmax(0, 44px));
-    justify-content: center;
-    gap: 6px;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: clamp(3px, 0.45vw, 8px);
     width: 100%;
-    max-width: 410px;
+    max-width: clamp(320px, 32vw, 650px);
     margin: 0;
     padding: 6px;
     border: 1px solid var(--color-border);
@@ -267,10 +272,10 @@ function updatePressedCodes(event: KeyboardEvent): void {
   &__cell {
     display: grid;
     place-items: center;
-    min-height: 42px;
+    min-height: clamp(32px, min(3.3vw, 5.8vh), 66px);
     border: 1px solid var(--color-border);
     border-radius: 6px;
-    font-size: 26px;
+    font-size: clamp(20px, min(2vw, 3.7vh), 40px);
     font-weight: 600;
 
     &--current {
@@ -283,10 +288,19 @@ function updatePressedCodes(event: KeyboardEvent): void {
     display: grid;
     justify-items: center;
     gap: 4px;
+    width: min(100%, var(--hands-width));
   }
 
   &__hint {
     margin: 0;
+  }
+
+  @media (max-height: 760px) {
+    --key-height: clamp(30px, min(4.8vw, 7vh), 52px);
+    --hands-width: clamp(180px, min(24vw, 40vh), 300px);
+
+    gap: 8px;
+    padding-block: 8px;
   }
 }
 </style>

@@ -44,10 +44,13 @@ defineProps<{
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  height: 52px;
+  min-width: 0;
+  height: var(--key-height);
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius);
-  font-size: 20px;
+  overflow-wrap: anywhere;
+  font-size: var(--key-font-size);
+  line-height: 1.05;
 
   &--home {
     border: 2px solid var(--color-text);
@@ -56,7 +59,11 @@ defineProps<{
   &--target {
     background-color: #e2f5cf;
     outline: 2px solid #50743e;
-    outline-offset: 1px;
+    outline-offset: -2px;
+  }
+
+  &--home.key--target {
+    outline-offset: 0;
   }
 
   &--pressed {
@@ -74,8 +81,8 @@ defineProps<{
   &__feedback {
     position: absolute;
     top: 2px;
-    right: 4px;
-    font-size: 14px;
+    right: clamp(1px, 0.22vw, 4px);
+    font-size: clamp(9px, 1.1vw, 18px);
     font-weight: 700;
     line-height: 1;
     animation: key-feedback-pop 160ms ease-out;
@@ -87,8 +94,8 @@ defineProps<{
 
   &--tactile::after {
     position: absolute;
-    bottom: 8px;
-    width: 10px;
+    bottom: clamp(3px, 1vh, 10px);
+    width: clamp(6px, 0.8vw, 14px);
     height: 2px;
     border-radius: 1px;
     background: currentColor;

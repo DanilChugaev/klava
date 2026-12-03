@@ -110,7 +110,7 @@ function isFingerHighlighted(finger: Finger): boolean {
 
 <style scoped lang="postcss">
 .hands {
-  width: min(100%, 300px);
+  width: 100%;
 
   &__drawing {
     display: block;
@@ -129,7 +129,7 @@ function isFingerHighlighted(finger: Finger): boolean {
     align-items: center;
     gap: 6px;
     margin: 0;
-    font-size: 18px;
+    font-size: clamp(16px, min(1.4vw, 2.7vh), 26px);
   }
 
   &__anchor {

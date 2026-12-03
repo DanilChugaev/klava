@@ -46,18 +46,16 @@ function isTactileKey(code: string): boolean {
 .keyboard {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--key-gap);
   width: 100%;
-  overflow-x: auto;
 
   &__line {
     display: grid;
     grid-template-columns: repeat(60, minmax(0, 1fr));
-    min-width: 640px;
   }
 
   &__key {
-    margin-inline: 3px;
+    margin-inline: calc(var(--key-gap) / 2);
   }
 }
 </style>
