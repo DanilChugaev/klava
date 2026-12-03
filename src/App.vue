@@ -16,14 +16,13 @@
       }}</strong>
     </div>
 
-    <button
-      v-else-if="exerciseIndex === null"
-      class="game__button"
-      type="button"
-      @click="startLevel"
-    >
-      Начать
-    </button>
+    <div v-else-if="showHomePosition" class="game__prompt game__intro">
+      <p>Найди бугорки на А и О. Положи на них указательные пальцы.</p>
+      <p>Остальные пальчики положи рядом, как на картинке.</p>
+      <button class="game__button" type="button" @click="startLevel">
+        Начать
+      </button>
+    </div>
 
     <div v-else class="game__prompt">
       <p role="status">Уровень пройден!</p>
@@ -53,13 +52,21 @@
       :pressed-codes="pressedCodes"
       :target-code="targetKey?.code"
       :feedback="keyFeedback"
+      :show-home-position="showHomePosition"
     />
 
     <div class="game__hands">
-      <TypingHands :active-finger="activeFinger" />
+      <TypingHands
+        :active-finger="activeFinger"
+        :show-home-position="showHomePosition"
+      />
 
       <p v-if="activeFinger" class="game__hint">
         {{ fingerLabels[activeFinger] }}
+      </p>
+
+      <p v-if="showReturnHint" class="game__hint" role="status">
+        Верни пальчик в домик
       </p>
     </div>
   </main>
@@ -107,6 +114,18 @@ const targetKey = computed(() => {
     : undefined;
 });
 const activeFinger = computed(() => targetKey.value?.fingers?.[0]);
+const showHomePosition = computed(() => exerciseIndex.value === null);
+const showReturnHint = computed(() => {
+  const characters = acceptedCharacters.value;
+  const lastIndex = characters.length - 1;
+  const lastCharacter = characters[lastIndex];
+
+  return (
+    lastCharacter !== undefined &&
+    currentExercise.value?.target === lastCharacter &&
+    characters.indexOf(lastCharacter) === lastIndex
+  );
+});
 
 useMagicKeys({ onEventFired: handleKeyboardEvent });
 useEventListener(window, 'blur', () => {
@@ -203,6 +222,11 @@ function updatePressedCodes(event: KeyboardEvent): void {
     font-variant-numeric: tabular-nums;
   }
 
+  &__intro {
+    gap: 6px;
+    font-size: 18px;
+  }
+
   &__target {
     font-size: 68px;
     line-height: 1.05;
@@ -217,6 +241,11 @@ function updatePressedCodes(event: KeyboardEvent): void {
     font: inherit;
     font-size: 20px;
     cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-text);
+      outline-offset: 3px;
+    }
   }
 
   &__input {

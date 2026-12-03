@@ -7,10 +7,12 @@
         class="keyboard__key"
         :style="{ gridColumn: `span ${key.width * 4}` }"
         :pressed="pressedCodes.has(key.code)"
-        :target="key.code === targetCode"
+        :target="
+          showHomePosition ? isTactileKey(key.code) : key.code === targetCode
+        "
         :feedback="feedback?.code === key.code ? feedback : undefined"
         :home="key.isHome"
-        :tactile="key.code === 'KeyF' || key.code === 'KeyJ'"
+        :tactile="isTactileKey(key.code)"
       >
         {{ key.label }}
       </Key>
@@ -27,12 +29,17 @@ defineProps<{
   pressedCodes: ReadonlySet<string>;
   targetCode?: string;
   feedback?: KeyFeedback;
+  showHomePosition?: boolean;
 }>();
 
 const rows = KEYBOARD_ROWS.map(row => ({
   row,
   keys: KEYBOARD_KEYS.filter(key => key.row === row),
 }));
+
+function isTactileKey(code: string): boolean {
+  return code === 'KeyF' || code === 'KeyJ';
+}
 </script>
 
 <style scoped lang="postcss">
