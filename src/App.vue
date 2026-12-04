@@ -19,6 +19,16 @@
     <div v-else-if="showHomePosition" class="game__prompt game__intro">
       <p>Найди бугорки на А и О. Положи на них указательные пальцы.</p>
       <p>Остальные пальчики положи рядом, как на картинке.</p>
+
+      <button
+        class="game__voice-button"
+        type="button"
+        aria-label="Послушать подсказку о домиках"
+        @click="repeatVoice"
+      >
+        🔊 Послушать
+      </button>
+
       <button class="game__button" type="button" @click="startLevel">
         Начать
       </button>
@@ -26,6 +36,15 @@
 
     <div v-else class="game__prompt">
       <p role="status">Уровень пройден!</p>
+
+      <button
+        class="game__voice-button"
+        type="button"
+        aria-label="Послушать поздравление"
+        @click="repeatVoice"
+      >
+        🔊 Послушать
+      </button>
 
       <button class="game__button" type="button" @click="startLevel">
         Повторить
@@ -68,6 +87,16 @@
       <p v-if="showReturnHint" class="game__hint" role="status">
         Верни пальчик в домик
       </p>
+
+      <button
+        v-if="exerciseIndex !== null"
+        class="game__voice-button"
+        type="button"
+        aria-label="Повторить голосовую подсказку"
+        @click="repeatVoice"
+      >
+        🔊 Повторить подсказку
+      </button>
     </div>
   </main>
 </template>
@@ -80,6 +109,14 @@ import TypingHands from './components/TypingHands.vue';
 import { KEYBOARD_KEYS } from './keyboard';
 import { FIRST_LEVEL } from './levels';
 import { KEY_FEEDBACK_DURATION_MS } from './constants';
+import {
+  getTargetVoice,
+  INTRO_VOICE,
+  LEVEL_COMPLETE_VOICE,
+  TRY_AGAIN_VOICE,
+  type VoiceSequence,
+} from './audio';
+import { useVoice } from './composables/useVoice.ts';
 import type { Finger, KeyFeedback } from './types';
 
 const fingerLabels: Record<Finger, string> = {
@@ -98,6 +135,7 @@ const pressedCodes = reactive(new Set<string>());
 const exerciseIndex = ref<number | null>(null);
 const acceptedCharacters = ref<string[]>([]);
 const keyFeedback = ref<KeyFeedback>();
+const voice = useVoice();
 
 let feedbackAttempt = 0;
 let feedbackTimer: number | undefined;
@@ -114,7 +152,9 @@ const targetKey = computed(() => {
     : undefined;
 });
 const activeFinger = computed(() => targetKey.value?.fingers?.[0]);
-const showHomePosition = computed(() => exerciseIndex.value === null);
+const showHomePosition = computed(
+  () => exerciseIndex.value === null && acceptedCharacters.value.length === 0,
+);
 const showReturnHint = computed(() => {
   const characters = acceptedCharacters.value;
   const lastIndex = characters.length - 1;
@@ -125,6 +165,13 @@ const showReturnHint = computed(() => {
     currentExercise.value?.target === lastCharacter &&
     characters.indexOf(lastCharacter) === lastIndex
   );
+});
+const currentVoice = computed<VoiceSequence | undefined>(() => {
+  if (showHomePosition.value) return INTRO_VOICE;
+  if (currentExercise.value)
+    return getTargetVoice(currentExercise.value.target);
+
+  return LEVEL_COMPLETE_VOICE;
 });
 
 useMagicKeys({ onEventFired: handleKeyboardEvent });
@@ -138,6 +185,7 @@ function startLevel(): void {
   clearKeyFeedback();
   acceptedCharacters.value = [];
   exerciseIndex.value = 0;
+  playCurrentTarget();
 }
 
 function handleKeyboardEvent(event: KeyboardEvent): void {
@@ -159,7 +207,34 @@ function handleKeyboardEvent(event: KeyboardEvent): void {
   if (isCorrect) {
     acceptedCharacters.value.push(character);
     exerciseIndex.value = index + 1;
+    playProgressVoice();
+  } else {
+    voice.play(TRY_AGAIN_VOICE);
   }
+}
+
+function playProgressVoice(): void {
+  if (exerciseIndex.value === FIRST_LEVEL.exercises.length) {
+    voice.play(LEVEL_COMPLETE_VOICE);
+    return;
+  }
+
+  const targetVoice = getTargetVoice(currentExercise.value?.target ?? '');
+  if (!targetVoice) return;
+
+  voice.play(
+    showReturnHint.value ? ['returnHome', ...targetVoice] : targetVoice,
+  );
+}
+
+function playCurrentTarget(): void {
+  const targetVoice = getTargetVoice(currentExercise.value?.target ?? '');
+
+  if (targetVoice) voice.play(targetVoice);
+}
+
+function repeatVoice(): void {
+  if (currentVoice.value) voice.play(currentVoice.value);
 }
 
 function showKeyFeedback(code: string, outcome: KeyFeedback['outcome']): void {
@@ -246,6 +321,21 @@ function updatePressedCodes(event: KeyboardEvent): void {
     color: var(--color-text);
     font: inherit;
     font-size: 20px;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-text);
+      outline-offset: 3px;
+    }
+  }
+
+  &__voice-button {
+    padding: 4px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: #fffdf8;
+    color: var(--color-text);
+    font: inherit;
     cursor: pointer;
 
     &:focus-visible {
