@@ -106,7 +106,7 @@ import { computed, onUnmounted, reactive, ref } from 'vue';
 import { useEventListener, useMagicKeys } from '@vueuse/core';
 import Keyboard from './components/Keyboard.vue';
 import TypingHands from './components/TypingHands.vue';
-import { KEYBOARD_KEYS } from './keyboard';
+import { getRussianSymbol, KEYBOARD_KEYS } from './keyboard';
 import { FIRST_LEVEL } from './levels';
 import { KEY_FEEDBACK_DURATION_MS } from './constants';
 import {
@@ -199,7 +199,9 @@ function handleKeyboardEvent(event: KeyboardEvent): void {
   if (event.ctrlKey || event.altKey || event.metaKey) return;
   if (!/^\S$/u.test(event.key)) return;
 
-  const character = event.key.toLowerCase();
+  const character = getRussianSymbol(event.code);
+  if (!character) return;
+
   const isCorrect = character === exercise.target;
 
   showKeyFeedback(event.code, isCorrect ? 'correct' : 'incorrect');

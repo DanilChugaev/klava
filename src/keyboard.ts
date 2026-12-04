@@ -472,3 +472,7 @@ export const KEYBOARD_KEYS: readonly KeyboardKey[] = [
     width: 1.25,
   },
 ];
+
+export function getRussianSymbol(code: string): string | undefined {
+  return KEYBOARD_KEYS.find(key => key.code === code)?.symbols?.ru;
+}
