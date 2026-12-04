@@ -135,6 +135,7 @@ const pressedCodes = reactive(new Set<string>());
 const exerciseIndex = ref<number | null>(null);
 const acceptedCharacters = ref<string[]>([]);
 const keyFeedback = ref<KeyFeedback>();
+const lastAcceptedKeyIsHome = ref<boolean>();
 const voice = useVoice();
 
 let feedbackAttempt = 0;
@@ -155,17 +156,7 @@ const activeFinger = computed(() => targetKey.value?.fingers?.[0]);
 const showHomePosition = computed(
   () => exerciseIndex.value === null && acceptedCharacters.value.length === 0,
 );
-const showReturnHint = computed(() => {
-  const characters = acceptedCharacters.value;
-  const lastIndex = characters.length - 1;
-  const lastCharacter = characters[lastIndex];
-
-  return (
-    lastCharacter !== undefined &&
-    currentExercise.value?.target === lastCharacter &&
-    characters.indexOf(lastCharacter) === lastIndex
-  );
-});
+const showReturnHint = computed(() => lastAcceptedKeyIsHome.value === false);
 const currentVoice = computed<VoiceSequence | undefined>(() => {
   if (showHomePosition.value) return INTRO_VOICE;
   if (currentExercise.value)
@@ -184,6 +175,7 @@ onUnmounted(clearKeyFeedback);
 function startLevel(): void {
   clearKeyFeedback();
   acceptedCharacters.value = [];
+  lastAcceptedKeyIsHome.value = undefined;
   exerciseIndex.value = 0;
   playCurrentTarget();
 }
@@ -199,6 +191,7 @@ function handleKeyboardEvent(event: KeyboardEvent): void {
   if (event.ctrlKey || event.altKey || event.metaKey) return;
   if (!/^\S$/u.test(event.key)) return;
 
+  const key = KEYBOARD_KEYS.find(candidate => candidate.code === event.code);
   const character = getRussianSymbol(event.code);
   if (!character) return;
 
@@ -208,6 +201,7 @@ function handleKeyboardEvent(event: KeyboardEvent): void {
 
   if (isCorrect) {
     acceptedCharacters.value.push(character);
+    lastAcceptedKeyIsHome.value = key?.isHome === true;
     exerciseIndex.value = index + 1;
     playProgressVoice();
   } else {
