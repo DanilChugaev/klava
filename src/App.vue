@@ -1,5 +1,11 @@
 <template>
   <main class="game">
+    <p class="game__stars" aria-live="polite">
+      <span aria-hidden="true">★</span>
+      <span>{{ stars }}</span>
+      <span class="game__stars-label">звёзд</span>
+    </p>
+
     <h1 class="game__title">{{ currentLevel.title }}</h1>
 
     <div
@@ -35,7 +41,13 @@
     </div>
 
     <div v-else class="game__prompt">
-      <p role="status">Уровень пройден!</p>
+      <p class="game__completion" role="status">
+        {{ completionMessage }}
+      </p>
+
+      <p v-if="lastCompletionWasFirst" class="game__reward" aria-live="polite">
+        ★ Новая звезда!
+      </p>
 
       <button
         class="game__voice-button"
@@ -47,7 +59,7 @@
       </button>
 
       <button class="game__button" type="button" @click="startNextLevel">
-        {{ hasNextLevel ? 'Следующий уровень' : 'Повторить' }}
+        {{ hasNextLevel ? 'Следующий уровень' : 'Повторить уровень' }}
       </button>
     </div>
 
@@ -112,7 +124,8 @@ import { KEY_FEEDBACK_DURATION_MS } from './constants';
 import {
   getTargetVoice,
   INTRO_VOICE,
-  LEVEL_COMPLETE_VOICE,
+  FIRST_LEVEL_COMPLETE_VOICE,
+  REPEAT_LEVEL_COMPLETE_VOICE,
   TRY_AGAIN_VOICE,
   type VoiceSequence,
 } from './audio';
@@ -132,6 +145,7 @@ const fingerLabels: Record<Finger, string> = {
   rightPinky: 'Правый мизинец',
 };
 const pressedCodes = reactive(new Set<string>());
+const completedLevelIds = reactive(new Set<string>());
 const levelIndex = ref(0);
 const exerciseIndex = ref<number | null>(null);
 const acceptedCharacters = ref<string[]>([]);
@@ -147,6 +161,13 @@ const currentLevel = computed(
 );
 const hasNextLevel = computed(
   () => levelIndex.value < TYPING_COURSE.levels.length - 1,
+);
+const stars = computed(() => completedLevelIds.size);
+const lastCompletionWasFirst = ref(false);
+const completionMessage = computed(() =>
+  lastCompletionWasFirst.value
+    ? 'Уровень пройден! Ты получаешь звезду.'
+    : 'Отлично! Ты снова прошёл уровень.',
 );
 const currentExercise = computed(() =>
   exerciseIndex.value === null
@@ -169,7 +190,9 @@ const currentVoice = computed<VoiceSequence | undefined>(() => {
   if (currentExercise.value)
     return getTargetVoice(currentExercise.value.target);
 
-  return LEVEL_COMPLETE_VOICE;
+  return lastCompletionWasFirst.value
+    ? FIRST_LEVEL_COMPLETE_VOICE
+    : REPEAT_LEVEL_COMPLETE_VOICE;
 });
 
 useMagicKeys({ onEventFired: handleKeyboardEvent });
@@ -184,6 +207,7 @@ function startLevel(): void {
   acceptedCharacters.value = [];
   lastAcceptedKeyIsHome.value = undefined;
   exerciseIndex.value = 0;
+  lastCompletionWasFirst.value = false;
   playCurrentTarget();
 }
 
@@ -228,7 +252,7 @@ function handleKeyboardEvent(event: KeyboardEvent): void {
 
 function playProgressVoice(): void {
   if (exerciseIndex.value === currentLevel.value.exercises.length) {
-    voice.play(LEVEL_COMPLETE_VOICE);
+    completeCurrentLevel();
     return;
   }
 
@@ -237,6 +261,19 @@ function playProgressVoice(): void {
 
   voice.play(
     showReturnHint.value ? ['returnHome', ...targetVoice] : targetVoice,
+  );
+}
+
+function completeCurrentLevel(): void {
+  const levelId = currentLevel.value.id;
+  const isFirstCompletion = !completedLevelIds.has(levelId);
+
+  if (isFirstCompletion) completedLevelIds.add(levelId);
+  lastCompletionWasFirst.value = isFirstCompletion;
+  voice.play(
+    isFirstCompletion
+      ? FIRST_LEVEL_COMPLETE_VOICE
+      : REPEAT_LEVEL_COMPLETE_VOICE,
   );
 }
 
@@ -296,6 +333,22 @@ function updatePressedCodes(event: KeyboardEvent): void {
   min-width: 0;
   padding: clamp(8px, 1.8vh, 24px) clamp(6px, 1vw, 20px);
 
+  &__stars {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    justify-self: end;
+    margin: 0;
+    color: var(--color-text);
+    font-size: clamp(18px, 1.5vw, 28px);
+    font-weight: 700;
+  }
+
+  &__stars-label {
+    font-size: 0.7em;
+    font-weight: 500;
+  }
+
   &__title {
     margin: 0;
     font-size: clamp(22px, min(2vw, 3.8vh), 38px);
@@ -309,6 +362,16 @@ function updatePressedCodes(event: KeyboardEvent): void {
     p {
       margin: 0;
     }
+  }
+
+  &__completion,
+  &__reward {
+    margin: 0;
+  }
+
+  &__reward {
+    color: #9a6a00;
+    font-weight: 700;
   }
 
   &__counter {

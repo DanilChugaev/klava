@@ -14,6 +14,8 @@ export type VoiceSequence = readonly VoiceClip[];
 export const INTRO_VOICE: VoiceSequence = ['intro'];
 export const TRY_AGAIN_VOICE: VoiceSequence = ['tryAgain'];
 export const LEVEL_COMPLETE_VOICE: VoiceSequence = ['levelComplete'];
+export const FIRST_LEVEL_COMPLETE_VOICE: VoiceSequence = LEVEL_COMPLETE_VOICE;
+export const REPEAT_LEVEL_COMPLETE_VOICE: VoiceSequence = LEVEL_COMPLETE_VOICE;
 
 export function getTargetVoice(target: string): VoiceSequence | undefined {
   const letter: VoiceClip | undefined =
