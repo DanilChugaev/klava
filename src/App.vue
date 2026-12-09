@@ -257,11 +257,11 @@ function playProgressVoice(): void {
   }
 
   const targetVoice = getTargetVoice(currentExercise.value?.target ?? '');
-  if (!targetVoice) return;
+  const voiceSequence: VoiceSequence | undefined = showReturnHint.value
+    ? ['returnHome', ...(targetVoice ?? [])]
+    : targetVoice;
 
-  voice.play(
-    showReturnHint.value ? ['returnHome', ...targetVoice] : targetVoice,
-  );
+  if (voiceSequence) voice.play(voiceSequence);
 }
 
 function completeCurrentLevel(): void {
