@@ -1,4 +1,9 @@
-import type { TypingLevel } from './types';
+import type { TypingCourse, TypingExercise, TypingLevel } from './types';
+
+const letter = (target: string): TypingExercise => ({
+  target,
+  inputRule: 'reject-incorrect',
+});
 
 export const FIRST_LEVEL: TypingLevel = {
   id: 'ru-home-a-o',
@@ -14,3 +19,135 @@ export const FIRST_LEVEL: TypingLevel = {
     { target: 'о', inputRule: 'reject-incorrect' },
   ],
 };
+
+export const TYPING_COURSE: TypingCourse = {
+  levels: [
+    FIRST_LEVEL,
+    {
+      id: 'ru-home-v-l',
+      title: 'В и Л',
+      exercises: [
+        letter('в'),
+        letter('в'),
+        letter('л'),
+        letter('л'),
+        letter('в'),
+        letter('л'),
+      ],
+    },
+    {
+      id: 'ru-home-y-d',
+      title: 'Ы и Д',
+      exercises: [
+        letter('ы'),
+        letter('ы'),
+        letter('д'),
+        letter('д'),
+        letter('ы'),
+        letter('д'),
+      ],
+    },
+    {
+      id: 'ru-home-f-zh',
+      title: 'Ф и Ж',
+      exercises: [
+        letter('ф'),
+        letter('ф'),
+        letter('ж'),
+        letter('ж'),
+        letter('ф'),
+        letter('ж'),
+      ],
+    },
+    {
+      id: 'ru-home-repeat',
+      title: 'Домики',
+      exercises: ['а', 'о', 'ы', 'в', 'л', 'д', 'ж', 'ф', 'п', 'р', 'э'].map(
+        letter,
+      ),
+    },
+    {
+      id: 'ru-top-left',
+      title: 'Верхний ряд: левая рука',
+      exercises: ['й', 'ц', 'у', 'к', 'е', 'й', 'ц', 'у', 'к', 'е'].map(letter),
+    },
+    {
+      id: 'ru-top-right',
+      title: 'Верхний ряд: правая рука',
+      exercises: [
+        'н',
+        'г',
+        'ш',
+        'щ',
+        'з',
+        'х',
+        'ъ',
+        'н',
+        'г',
+        'ш',
+        'щ',
+        'з',
+        'х',
+        'ъ',
+      ].map(letter),
+    },
+    {
+      id: 'ru-bottom-left',
+      title: 'Нижний ряд: левая рука',
+      exercises: ['я', 'ч', 'с', 'м', 'и', 'я', 'ч', 'с', 'м', 'и'].map(letter),
+    },
+    {
+      id: 'ru-bottom-right',
+      title: 'Нижний ряд: правая рука',
+      exercises: ['т', 'ь', 'б', 'ю', 'т', 'ь', 'б', 'ю'].map(letter),
+    },
+    {
+      id: 'ru-yo',
+      title: 'Буква Ё',
+      exercises: ['ё', 'ё', 'ё', 'ё'].map(letter),
+    },
+    {
+      id: 'ru-mixed-review',
+      title: 'Повторяем все буквы',
+      exercises: [
+        'а',
+        'й',
+        'м',
+        'о',
+        'ц',
+        'ь',
+        'ы',
+        'у',
+        'б',
+        'в',
+        'к',
+        'ю',
+        'л',
+        'е',
+        'я',
+        'д',
+        'н',
+        'ч',
+        'ж',
+        'г',
+        'с',
+        'ф',
+        'ш',
+        'и',
+        'п',
+        'щ',
+        'т',
+        'р',
+        'з',
+        'э',
+        'ё',
+        'х',
+        'ъ',
+      ].map(letter),
+    },
+  ],
+};
+
+export function getLevelByIndex(index: number): TypingLevel | undefined {
+  return TYPING_COURSE.levels[index];
+}

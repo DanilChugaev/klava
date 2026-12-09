@@ -40,3 +40,7 @@ export interface TypingLevel {
   readonly title: string;
   readonly exercises: readonly TypingExercise[];
 }
+
+export interface TypingCourse {
+  readonly levels: readonly TypingLevel[];
+}

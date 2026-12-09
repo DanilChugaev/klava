@@ -1,6 +1,6 @@
 <template>
   <main class="game">
-    <h1 class="game__title">{{ FIRST_LEVEL.title }}</h1>
+    <h1 class="game__title">{{ currentLevel.title }}</h1>
 
     <div
       v-if="currentExercise && exerciseIndex !== null"
@@ -8,7 +8,7 @@
       aria-live="polite"
     >
       <p class="game__counter">
-        {{ exerciseIndex + 1 }} / {{ FIRST_LEVEL.exercises.length }}
+        {{ exerciseIndex + 1 }} / {{ currentLevel.exercises.length }}
       </p>
 
       <strong class="game__target">{{
@@ -46,8 +46,8 @@
         🔊 Послушать
       </button>
 
-      <button class="game__button" type="button" @click="startLevel">
-        Повторить
+      <button class="game__button" type="button" @click="startNextLevel">
+        {{ hasNextLevel ? 'Следующий уровень' : 'Повторить' }}
       </button>
     </div>
 
@@ -57,7 +57,7 @@
       aria-label="Введённые буквы"
     >
       <li
-        v-for="(_, index) in FIRST_LEVEL.exercises"
+        v-for="(_, index) in currentLevel.exercises"
         :key="index"
         class="game__cell"
         :class="{ 'game__cell--current': index === exerciseIndex }"
@@ -107,7 +107,7 @@ import { useEventListener, useMagicKeys } from '@vueuse/core';
 import Keyboard from './components/Keyboard.vue';
 import TypingHands from './components/TypingHands.vue';
 import { getRussianSymbol, KEYBOARD_KEYS } from './keyboard';
-import { FIRST_LEVEL } from './levels';
+import { getLevelByIndex, TYPING_COURSE } from './levels';
 import { KEY_FEEDBACK_DURATION_MS } from './constants';
 import {
   getTargetVoice,
@@ -132,6 +132,7 @@ const fingerLabels: Record<Finger, string> = {
   rightPinky: 'Правый мизинец',
 };
 const pressedCodes = reactive(new Set<string>());
+const levelIndex = ref(0);
 const exerciseIndex = ref<number | null>(null);
 const acceptedCharacters = ref<string[]>([]);
 const keyFeedback = ref<KeyFeedback>();
@@ -141,10 +142,16 @@ const voice = useVoice();
 let feedbackAttempt = 0;
 let feedbackTimer: number | undefined;
 
+const currentLevel = computed(
+  () => getLevelByIndex(levelIndex.value) ?? TYPING_COURSE.levels[0],
+);
+const hasNextLevel = computed(
+  () => levelIndex.value < TYPING_COURSE.levels.length - 1,
+);
 const currentExercise = computed(() =>
   exerciseIndex.value === null
     ? undefined
-    : FIRST_LEVEL.exercises[exerciseIndex.value],
+    : currentLevel.value.exercises[exerciseIndex.value],
 );
 const targetKey = computed(() => {
   const target = currentExercise.value?.target;
@@ -180,6 +187,16 @@ function startLevel(): void {
   playCurrentTarget();
 }
 
+function startNextLevel(): void {
+  if (!hasNextLevel.value) {
+    startLevel();
+    return;
+  }
+
+  levelIndex.value += 1;
+  startLevel();
+}
+
 function handleKeyboardEvent(event: KeyboardEvent): void {
   updatePressedCodes(event);
 
@@ -210,7 +227,7 @@ function handleKeyboardEvent(event: KeyboardEvent): void {
 }
 
 function playProgressVoice(): void {
-  if (exerciseIndex.value === FIRST_LEVEL.exercises.length) {
+  if (exerciseIndex.value === currentLevel.value.exercises.length) {
     voice.play(LEVEL_COMPLETE_VOICE);
     return;
   }
@@ -342,11 +359,10 @@ function updatePressedCodes(event: KeyboardEvent): void {
 
   &__input {
     box-sizing: border-box;
-    display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: clamp(3px, 0.45vw, 8px);
-    width: 100%;
-    max-width: clamp(320px, 32vw, 650px);
     margin: 0;
     padding: 6px;
     border: 1px solid var(--color-border);
@@ -358,7 +374,8 @@ function updatePressedCodes(event: KeyboardEvent): void {
   &__cell {
     display: grid;
     place-items: center;
-    min-height: clamp(32px, min(3.3vw, 5.8vh), 66px);
+    height: clamp(32px, min(3.3vw, 5.8vh), 66px);
+    width: clamp(32px, min(3.3vw, 5.8vh), 66px);
     border: 1px solid var(--color-border);
     border-radius: 6px;
     font-size: clamp(20px, min(2vw, 3.7vh), 40px);
