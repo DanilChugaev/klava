@@ -1,3 +1,4 @@
-export const STORAGE_LEVEL_KEY = 'klava:v1:level';
+export const STORAGE_PROGRESS_KEY = 'klava:progress';
+export const PROGRESS_VERSION = 1;
 
 export const KEY_FEEDBACK_DURATION_MS = 400;

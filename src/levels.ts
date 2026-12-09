@@ -101,11 +101,11 @@ export const TYPING_COURSE: TypingCourse = {
       title: 'Нижний ряд: правая рука',
       exercises: ['т', 'ь', 'б', 'ю', 'т', 'ь', 'б', 'ю'].map(letter),
     },
-    {
-      id: 'ru-yo',
-      title: 'Буква Ё',
-      exercises: ['ё', 'ё', 'ё', 'ё'].map(letter),
-    },
+    // {
+    //   id: 'ru-yo',
+    //   title: 'Буква Ё',
+    //   exercises: ['ё', 'ё', 'ё', 'ё'].map(letter),
+    // },
     {
       id: 'ru-mixed-review',
       title: 'Повторяем все буквы',
@@ -140,7 +140,7 @@ export const TYPING_COURSE: TypingCourse = {
         'р',
         'з',
         'э',
-        'ё',
+        // 'ё',
         'х',
         'ъ',
       ].map(letter),

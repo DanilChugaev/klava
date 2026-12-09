@@ -1,10 +1,25 @@
 <template>
   <main class="game">
-    <p class="game__stars" aria-live="polite">
-      <span aria-hidden="true">★</span>
-      <span>{{ stars }}</span>
-      <span class="game__stars-label">звёзд</span>
-    </p>
+    <div class="game__header">
+      <label class="game__level-picker">
+        <select :value="levelIndex" @change="handleLevelSelection">
+          <option
+              v-for="(level, index) in TYPING_COURSE.levels"
+              :key="level.id"
+              :value="index"
+              :disabled="index >= availableLevelCount"
+          >
+            {{ level.title }}{{ completedLevelIds.has(level.id) ? ' ✓' : '' }}
+          </option>
+        </select>
+      </label>
+
+      <p class="game__stars" aria-live="polite">
+        <span aria-hidden="true">★</span>
+        <span>{{ stars }}</span>
+        <span class="game__stars-label">звёзд</span>
+      </p>
+    </div>
 
     <h1 class="game__title">{{ currentLevel.title }}</h1>
 
@@ -22,7 +37,7 @@
       }}</strong>
     </div>
 
-    <div v-else-if="showHomePosition" class="game__prompt game__intro">
+    <div v-else-if="showIntro" class="game__prompt game__intro">
       <p>Найди бугорки на А и О. Положи на них указательные пальцы.</p>
       <p>Остальные пальчики положи рядом, как на картинке.</p>
 
@@ -40,7 +55,7 @@
       </button>
     </div>
 
-    <div v-else class="game__prompt">
+    <div v-else-if="hasLevelCompletion" class="game__prompt">
       <p class="game__completion" role="status">
         {{ completionMessage }}
       </p>
@@ -60,6 +75,14 @@
 
       <button class="game__button" type="button" @click="startNextLevel">
         {{ hasNextLevel ? 'Следующий уровень' : 'Повторить уровень' }}
+      </button>
+    </div>
+
+    <div v-else class="game__prompt game__ready">
+      <p role="status">Уровень готов. Начни, когда будешь готов.</p>
+
+      <button class="game__button" type="button" @click="startLevel">
+        Начать уровень
       </button>
     </div>
 
@@ -121,6 +144,7 @@ import TypingHands from './components/TypingHands.vue';
 import { getRussianSymbol, KEYBOARD_KEYS } from './keyboard';
 import { getLevelByIndex, TYPING_COURSE } from './levels';
 import { KEY_FEEDBACK_DURATION_MS } from './constants';
+import { loadProgress, saveProgress } from './progress';
 import {
   getTargetVoice,
   INTRO_VOICE,
@@ -145,12 +169,21 @@ const fingerLabels: Record<Finger, string> = {
   rightPinky: 'Правый мизинец',
 };
 const pressedCodes = reactive(new Set<string>());
-const completedLevelIds = reactive(new Set<string>());
-const levelIndex = ref(0);
+const storedProgress = loadProgress(TYPING_COURSE.levels);
+const completedLevelIds = reactive(storedProgress.completedLevelIds);
+const showFirstIntroduction = ref(completedLevelIds.size === 0);
+const initialLevelIndex = Math.min(
+  completedLevelIds.size,
+  TYPING_COURSE.levels.length - 1,
+);
+const levelIndex = ref(initialLevelIndex);
 const exerciseIndex = ref<number | null>(null);
 const acceptedCharacters = ref<string[]>([]);
 const keyFeedback = ref<KeyFeedback>();
 const lastAcceptedKeyIsHome = ref<boolean>();
+const lastCompletionWasFirst = ref(false);
+const hasLevelCompletion = ref(false);
+
 const voice = useVoice();
 
 let feedbackAttempt = 0;
@@ -160,10 +193,14 @@ const currentLevel = computed(
   () => getLevelByIndex(levelIndex.value) ?? TYPING_COURSE.levels[0],
 );
 const hasNextLevel = computed(
-  () => levelIndex.value < TYPING_COURSE.levels.length - 1,
+  () => levelIndex.value + 1 < availableLevelCount.value,
 );
 const stars = computed(() => completedLevelIds.size);
-const lastCompletionWasFirst = ref(false);
+
+let canWriteProgress = storedProgress.canWrite;
+const availableLevelCount = computed(() =>
+  Math.min(completedLevelIds.size + 1, TYPING_COURSE.levels.length),
+);
 const completionMessage = computed(() =>
   lastCompletionWasFirst.value
     ? 'Уровень пройден! Ты получаешь звезду.'
@@ -181,14 +218,22 @@ const targetKey = computed(() => {
     : undefined;
 });
 const activeFinger = computed(() => targetKey.value?.fingers?.[0]);
-const showHomePosition = computed(
-  () => exerciseIndex.value === null && acceptedCharacters.value.length === 0,
+const showHomePosition = computed(() => showIntro.value);
+const showIntro = computed(
+  () =>
+    exerciseIndex.value === null &&
+    acceptedCharacters.value.length === 0 &&
+    showFirstIntroduction.value &&
+    !hasLevelCompletion.value,
 );
 const showReturnHint = computed(() => lastAcceptedKeyIsHome.value === false);
 const currentVoice = computed<VoiceSequence | undefined>(() => {
-  if (showHomePosition.value) return INTRO_VOICE;
+  if (showIntro.value) return INTRO_VOICE;
+
   if (currentExercise.value)
     return getTargetVoice(currentExercise.value.target);
+
+  if (!hasLevelCompletion.value) return undefined;
 
   return lastCompletionWasFirst.value
     ? FIRST_LEVEL_COMPLETE_VOICE
@@ -203,11 +248,13 @@ useEventListener(window, 'blur', () => {
 onUnmounted(clearKeyFeedback);
 
 function startLevel(): void {
+  showFirstIntroduction.value = false;
   clearKeyFeedback();
   acceptedCharacters.value = [];
   lastAcceptedKeyIsHome.value = undefined;
   exerciseIndex.value = 0;
   lastCompletionWasFirst.value = false;
+  hasLevelCompletion.value = false;
   playCurrentTarget();
 }
 
@@ -219,6 +266,33 @@ function startNextLevel(): void {
 
   levelIndex.value += 1;
   startLevel();
+}
+
+function selectLevel(index: number): void {
+  if (
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= availableLevelCount.value
+  ) {
+    return;
+  }
+
+  voice.stop();
+  clearKeyFeedback();
+  levelIndex.value = index;
+  acceptedCharacters.value = [];
+  exerciseIndex.value = null;
+  lastAcceptedKeyIsHome.value = undefined;
+  lastCompletionWasFirst.value = false;
+  hasLevelCompletion.value = false;
+}
+
+function handleLevelSelection(event: Event): void {
+  const select = event.currentTarget;
+
+  if (!(select instanceof HTMLSelectElement)) return;
+
+  selectLevel(Number(select.value));
 }
 
 function handleKeyboardEvent(event: KeyboardEvent): void {
@@ -269,7 +343,17 @@ function completeCurrentLevel(): void {
   const isFirstCompletion = !completedLevelIds.has(levelId);
 
   if (isFirstCompletion) completedLevelIds.add(levelId);
+  
   lastCompletionWasFirst.value = isFirstCompletion;
+  hasLevelCompletion.value = true;
+
+  if (
+    isFirstCompletion &&
+    canWriteProgress &&
+    !saveProgress(completedLevelIds, TYPING_COURSE.levels)
+  ) {
+    canWriteProgress = false;
+  }
   voice.play(
     isFirstCompletion
       ? FIRST_LEVEL_COMPLETE_VOICE
@@ -333,6 +417,13 @@ function updatePressedCodes(event: KeyboardEvent): void {
   min-width: 0;
   padding: clamp(8px, 1.8vh, 24px) clamp(6px, 1vw, 20px);
 
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+  }
+
   &__stars {
     display: flex;
     align-items: baseline;
@@ -347,6 +438,29 @@ function updatePressedCodes(event: KeyboardEvent): void {
   &__stars-label {
     font-size: 0.7em;
     font-weight: 500;
+  }
+
+  &__level-picker {
+    display: flex;
+    align-items: center;
+    justify-self: start;
+    gap: 8px;
+    font-size: 14px;
+
+    select {
+      max-width: min(48vw, 260px);
+      padding: 5px 8px;
+      border: 1px solid var(--color-border);
+      border-radius: 8px;
+      background: #fffdf8;
+      color: var(--color-text);
+      font: inherit;
+
+      &:focus-visible {
+        outline: 2px solid var(--color-text);
+        outline-offset: 2px;
+      }
+    }
   }
 
   &__title {
@@ -425,6 +539,7 @@ function updatePressedCodes(event: KeyboardEvent): void {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: balance;
     gap: clamp(3px, 0.45vw, 8px);
     margin: 0;
     padding: 6px;

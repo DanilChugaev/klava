@@ -44,3 +44,8 @@ export interface TypingLevel {
 export interface TypingCourse {
   readonly levels: readonly TypingLevel[];
 }
+
+export interface StoredProgress {
+  readonly version: 1;
+  readonly completedLevelIds: readonly string[];
+}
