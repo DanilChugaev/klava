@@ -4,10 +4,10 @@
       <label class="game__level-picker">
         <select :value="levelIndex" @change="handleLevelSelection">
           <option
-              v-for="(level, index) in TYPING_COURSE.levels"
-              :key="level.id"
-              :value="index"
-              :disabled="index >= availableLevelCount"
+            v-for="(level, index) in TYPING_COURSE.levels"
+            :key="level.id"
+            :value="index"
+            :disabled="index >= availableLevelCount"
           >
             {{ level.title }}{{ completedLevelIds.has(level.id) ? ' ✓' : '' }}
           </option>
@@ -32,9 +32,7 @@
         {{ exerciseIndex + 1 }} / {{ currentLevel.exercises.length }}
       </p>
 
-      <strong class="game__target">{{
-        currentExercise.target.toUpperCase()
-      }}</strong>
+      <strong class="game__target">{{ targetLabel }}</strong>
     </div>
 
     <div v-else-if="showIntro" class="game__prompt game__intro">
@@ -212,11 +210,18 @@ const currentExercise = computed(() =>
     : currentLevel.value.exercises[exerciseIndex.value],
 );
 const targetKey = computed(() => {
-  const target = currentExercise.value?.target;
-  return target
-    ? KEYBOARD_KEYS.find(key => key.symbols?.ru === target)
-    : undefined;
+  const exercise = currentExercise.value;
+  if (!exercise) return undefined;
+
+  return exercise.targetCode
+    ? KEYBOARD_KEYS.find(key => key.code === exercise.targetCode)
+    : KEYBOARD_KEYS.find(key => key.symbols?.ru === exercise.target);
 });
+const targetLabel = computed(() =>
+  currentExercise.value?.targetCode === 'Enter'
+    ? 'Enter'
+    : currentExercise.value?.target.toUpperCase(),
+);
 const activeFinger = computed(() => targetKey.value?.fingers?.[0]);
 const showHomePosition = computed(() => showIntro.value);
 const showIntro = computed(
@@ -298,25 +303,42 @@ function handleLevelSelection(event: Event): void {
 function handleKeyboardEvent(event: KeyboardEvent): void {
   updatePressedCodes(event);
 
+  if (
+    hasLevelCompletion.value &&
+    event.type === 'keydown' &&
+    event.code === 'Enter' &&
+    !event.repeat &&
+    !event.isComposing &&
+    !event.defaultPrevented &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    !event.metaKey
+  ) {
+    startNextLevel();
+    return;
+  }
+
   const exercise = currentExercise.value;
   const index = exerciseIndex.value;
 
   if (!exercise || index === null || event.type !== 'keydown') return;
   if (event.repeat || event.isComposing || event.defaultPrevented) return;
   if (event.ctrlKey || event.altKey || event.metaKey) return;
-  if (!/^\S$/u.test(event.key)) return;
-
   const key = KEYBOARD_KEYS.find(candidate => candidate.code === event.code);
   const character = getRussianSymbol(event.code);
-  if (!character) return;
+  const isCorrect = exercise.targetCode
+    ? event.code === exercise.targetCode
+    : character === exercise.target;
 
-  const isCorrect = character === exercise.target;
+  if (!exercise.targetCode && !character) return;
 
   showKeyFeedback(event.code, isCorrect ? 'correct' : 'incorrect');
 
   if (isCorrect) {
-    acceptedCharacters.value.push(character);
-    lastAcceptedKeyIsHome.value = key?.isHome === true;
+    acceptedCharacters.value.push(exercise.target);
+    lastAcceptedKeyIsHome.value = exercise.targetCode
+      ? undefined
+      : key?.isHome === true;
     exerciseIndex.value = index + 1;
     playProgressVoice();
   } else {
@@ -343,7 +365,7 @@ function completeCurrentLevel(): void {
   const isFirstCompletion = !completedLevelIds.has(levelId);
 
   if (isFirstCompletion) completedLevelIds.add(levelId);
-  
+
   lastCompletionWasFirst.value = isFirstCompletion;
   hasLevelCompletion.value = true;
 
@@ -552,8 +574,9 @@ function updatePressedCodes(event: KeyboardEvent): void {
   &__cell {
     display: grid;
     place-items: center;
-    height: clamp(32px, min(3.3vw, 5.8vh), 66px);
-    width: clamp(32px, min(3.3vw, 5.8vh), 66px);
+    min-height: clamp(32px, min(3.3vw, 5.8vh), 66px);
+    min-width: clamp(32px, min(3.3vw, 5.8vh), 66px);
+    padding: 0 4px;
     border: 1px solid var(--color-border);
     border-radius: 6px;
     font-size: clamp(20px, min(2vw, 3.7vh), 40px);

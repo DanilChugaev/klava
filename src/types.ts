@@ -33,6 +33,7 @@ export type ExerciseInputRule = 'reject-incorrect';
 export interface TypingExercise {
   readonly target: string;
   readonly inputRule: ExerciseInputRule;
+  readonly targetCode?: string;
 }
 
 export interface TypingLevel {

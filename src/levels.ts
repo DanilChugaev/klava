@@ -20,8 +20,17 @@ export const FIRST_LEVEL: TypingLevel = {
   ],
 };
 
+export const ENTER_LEVEL: TypingLevel = {
+  id: 'enter',
+  title: 'Клавиша Enter',
+  exercises: [
+    { target: 'Enter', targetCode: 'Enter', inputRule: 'reject-incorrect' },
+  ],
+};
+
 export const TYPING_COURSE: TypingCourse = {
   levels: [
+    ENTER_LEVEL,
     FIRST_LEVEL,
     {
       id: 'ru-home-v-l',

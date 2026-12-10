@@ -3,6 +3,7 @@ export const VOICE_FILES = {
   pressLetter: 'press-letter.wav',
   letterA: 'letter-a.wav',
   letterO: 'letter-o.wav',
+  enter: 'enter.wav',
   returnHome: 'return-home.wav',
   tryAgain: 'try-again.wav',
   levelComplete: 'level-complete.wav',
@@ -18,6 +19,8 @@ export const FIRST_LEVEL_COMPLETE_VOICE: VoiceSequence = LEVEL_COMPLETE_VOICE;
 export const REPEAT_LEVEL_COMPLETE_VOICE: VoiceSequence = LEVEL_COMPLETE_VOICE;
 
 export function getTargetVoice(target: string): VoiceSequence | undefined {
+  if (target === 'Enter') return ['pressLetter', 'enter'];
+
   const letter: VoiceClip | undefined =
     target === 'а' ? 'letterA' : target === 'о' ? 'letterO' : undefined;
 
