@@ -28,7 +28,7 @@ export interface KeyFeedback {
   readonly attempt: number;
 }
 
-export type ExerciseInputRule = 'reject-incorrect';
+export type ExerciseInputRule = 'reject-incorrect' | 'correct-incorrect';
 
 export interface TypingExercise {
   readonly target: string;

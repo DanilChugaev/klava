@@ -32,9 +32,20 @@
         {{ exerciseIndex + 1 }} / {{ currentLevel.exercises.length }}
       </p>
 
-      <strong class="game__target">{{ targetLabel }}</strong>
+      <strong v-if="isCorrectionTypingExercise" class="game__target">
+        <span
+          v-for="(character, index) in currentExercise?.target"
+          :key="`${character}-${index}`"
+          :class="{
+            'game__target-character--current': index === typedCharacters.length,
+          }"
+        >
+          {{ character.toUpperCase() }}
+        </span>
+      </strong>
+      <strong v-else class="game__target">{{ targetLabel }}</strong>
 
-      <p v-if="needsCorrection" role="status">
+      <p v-if="needsCorrection || incorrectCharacter" role="status">
         Сотри неверную букву. Нажми клавишу со стрелкой влево.
       </p>
     </div>
@@ -93,35 +104,69 @@
       class="game__input"
       aria-label="Введённые буквы"
     >
-      <li
-        v-for="(_, index) in currentLevel.exercises"
-        :key="index"
-        class="game__cell"
-        :class="{
-          'game__cell--current': index === exerciseIndex,
-          'game__cell--incorrect': index === exerciseIndex && needsCorrection,
-        }"
-        :aria-current="index === exerciseIndex ? 'step' : undefined"
-        :aria-label="
-          index === exerciseIndex && needsCorrection
-            ? `Неверная буква ${currentExercise?.initialValue}. Сотри её.`
-            : undefined
-        "
-      >
-        {{
-          (index === exerciseIndex && needsCorrection
-            ? currentExercise?.initialValue
-            : acceptedCharacters[index]
-          )?.toUpperCase()
-        }}
-
-        <span
-          v-if="index === exerciseIndex && needsCorrection"
-          aria-hidden="true"
+      <template v-if="isCorrectionTypingExercise">
+        <li
+          v-for="(character, index) in currentExercise?.target"
+          :key="`${character}-${index}`"
+          class="game__cell"
+          :class="{
+            'game__cell--current': index === typedCharacters.length,
+            'game__cell--incorrect':
+              index === typedCharacters.length && incorrectCharacter,
+          }"
+          :aria-current="index === typedCharacters.length ? 'step' : undefined"
+          :aria-label="
+            index === typedCharacters.length && incorrectCharacter
+              ? `Неверная буква ${incorrectCharacter}. Сотри её.`
+              : undefined
+          "
         >
-          ×
-        </span>
-      </li>
+          {{
+            index < typedCharacters.length
+              ? typedCharacters[index].toUpperCase()
+              : index === typedCharacters.length && incorrectCharacter
+                ? incorrectCharacter.toUpperCase()
+                : ''
+          }}
+          <span
+            v-if="index === typedCharacters.length && incorrectCharacter"
+            aria-hidden="true"
+          >
+            ×
+          </span>
+        </li>
+      </template>
+      <template v-else>
+        <li
+          v-for="(_, index) in currentLevel.exercises"
+          :key="index"
+          class="game__cell"
+          :class="{
+            'game__cell--current': index === exerciseIndex,
+            'game__cell--incorrect': index === exerciseIndex && needsCorrection,
+          }"
+          :aria-current="index === exerciseIndex ? 'step' : undefined"
+          :aria-label="
+            index === exerciseIndex && needsCorrection
+              ? `Неверная буква ${currentExercise?.initialValue}. Сотри её.`
+              : undefined
+          "
+        >
+          {{
+            (index === exerciseIndex && needsCorrection
+              ? currentExercise?.initialValue
+              : acceptedCharacters[index]
+            )?.toUpperCase()
+          }}
+
+          <span
+            v-if="index === exerciseIndex && needsCorrection"
+            aria-hidden="true"
+          >
+            ×
+          </span>
+        </li>
+      </template>
     </ol>
 
     <Keyboard
@@ -202,6 +247,8 @@ const initialLevelIndex = Math.min(
 const levelIndex = ref(initialLevelIndex);
 const exerciseIndex = ref<number | null>(null);
 const acceptedCharacters = ref<string[]>([]);
+const typedCharacters = ref<string[]>([]);
+const incorrectCharacter = ref<string>();
 const keyFeedback = ref<KeyFeedback>();
 const lastAcceptedKeyIsHome = ref<boolean>();
 const lastCompletionWasFirst = ref(false);
@@ -235,6 +282,14 @@ const currentExercise = computed(() =>
     ? undefined
     : currentLevel.value.exercises[exerciseIndex.value],
 );
+const isCorrectionTypingExercise = computed(
+  () => currentExercise.value?.inputRule === 'correct-incorrect',
+);
+const currentTargetCharacter = computed(() =>
+  isCorrectionTypingExercise.value
+    ? currentExercise.value?.target[typedCharacters.value.length]
+    : undefined,
+);
 const targetKey = computed(() => {
   const exercise = currentExercise.value;
   if (!exercise) return undefined;
@@ -242,6 +297,16 @@ const targetKey = computed(() => {
   if (exercise.correctionTarget && !needsCorrection.value) {
     return KEYBOARD_KEYS.find(
       key => key.symbols?.ru === exercise.correctionTarget,
+    );
+  }
+
+  if (incorrectCharacter.value) {
+    return KEYBOARD_KEYS.find(key => key.code === 'Backspace');
+  }
+
+  if (isCorrectionTypingExercise.value) {
+    return KEYBOARD_KEYS.find(
+      key => key.symbols?.ru === currentTargetCharacter.value,
     );
   }
 
@@ -269,11 +334,14 @@ const showReturnHint = computed(() => lastAcceptedKeyIsHome.value === false);
 const currentVoice = computed<VoiceSequence | undefined>(() => {
   if (showIntro.value) return INTRO_VOICE;
 
-  if (needsCorrection.value) return BACKSPACE_INTRO_VOICE;
+  if (needsCorrection.value || incorrectCharacter.value)
+    return BACKSPACE_INTRO_VOICE;
 
   if (currentExercise.value)
     return getTargetVoice(
-      currentExercise.value.correctionTarget ?? currentExercise.value.target,
+      currentTargetCharacter.value ??
+        currentExercise.value.correctionTarget ??
+        currentExercise.value.target,
     );
 
   if (!hasLevelCompletion.value) return undefined;
@@ -294,6 +362,8 @@ function startLevel(): void {
   showFirstIntroduction.value = false;
   clearKeyFeedback();
   acceptedCharacters.value = [];
+  typedCharacters.value = [];
+  incorrectCharacter.value = undefined;
   lastAcceptedKeyIsHome.value = undefined;
   exerciseIndex.value = 0;
   needsCorrection.value = Boolean(currentExercise.value?.initialValue);
@@ -325,6 +395,8 @@ function selectLevel(index: number): void {
   clearKeyFeedback();
   levelIndex.value = index;
   acceptedCharacters.value = [];
+  typedCharacters.value = [];
+  incorrectCharacter.value = undefined;
   exerciseIndex.value = null;
   needsCorrection.value = false;
   lastAcceptedKeyIsHome.value = undefined;
@@ -373,7 +445,45 @@ function handleKeyboardEvent(event: KeyboardEvent): void {
 
     showKeyFeedback(event.code, 'correct');
     playCurrentTarget();
-    
+
+    return;
+  }
+
+  if (isCorrectionTypingExercise.value) {
+    if (incorrectCharacter.value) {
+      if (event.code !== 'Backspace') return;
+
+      event.preventDefault();
+      incorrectCharacter.value = undefined;
+      showKeyFeedback(event.code, 'correct');
+      playCurrentTarget();
+      return;
+    }
+
+    if (event.code === 'Backspace') {
+      event.preventDefault();
+      return;
+    }
+
+    const character = getRussianSymbol(event.code);
+    const expectedCharacter = currentTargetCharacter.value;
+    if (!character || !/^[а-яё]$/.test(character) || !expectedCharacter) return;
+
+    if (character === expectedCharacter) {
+      typedCharacters.value.push(character);
+      showKeyFeedback(event.code, 'correct');
+
+      if (typedCharacters.value.length === exercise.target.length) {
+        advanceExercise();
+      } else {
+        playCurrentTarget();
+      }
+    } else {
+      incorrectCharacter.value = character;
+      showKeyFeedback(event.code, 'incorrect');
+      voice.play(BACKSPACE_INTRO_VOICE);
+    }
+
     return;
   }
 
@@ -390,15 +500,44 @@ function handleKeyboardEvent(event: KeyboardEvent): void {
   showKeyFeedback(event.code, isCorrect ? 'correct' : 'incorrect');
 
   if (isCorrect) {
-    acceptedCharacters.value.push(exercise.correctionTarget ?? exercise.target);
     lastAcceptedKeyIsHome.value =
       exercise.targetCode && !exercise.correctionTarget
         ? undefined
         : key?.isHome === true;
-    exerciseIndex.value = index + 1;
-    playProgressVoice();
+    advanceExercise();
   } else {
     voice.play(TRY_AGAIN_VOICE);
+  }
+}
+
+function advanceExercise(): void {
+  const index = exerciseIndex.value;
+  if (index === null) return;
+
+  if (isCorrectionTypingExercise.value) {
+    acceptedCharacters.value.push(typedCharacters.value.join(''));
+  } else {
+    acceptedCharacters.value.push(
+      currentExercise.value?.correctionTarget ??
+        currentExercise.value?.target ??
+        '',
+    );
+  }
+
+  if (index + 1 >= currentLevel.value.exercises.length) {
+    exerciseIndex.value = index + 1;
+    completeCurrentLevel();
+    return;
+  }
+
+  exerciseIndex.value = index + 1;
+  typedCharacters.value = [];
+  incorrectCharacter.value = undefined;
+  needsCorrection.value = Boolean(currentExercise.value?.initialValue);
+  if (needsCorrection.value || isCorrectionTypingExercise.value) {
+    playCurrentTarget();
+  } else {
+    playProgressVoice();
   }
 }
 
@@ -440,15 +579,22 @@ function completeCurrentLevel(): void {
 }
 
 function playCurrentTarget(): void {
+  if (incorrectCharacter.value) {
+    voice.play(BACKSPACE_INTRO_VOICE);
+    return;
+  }
+
   const targetVoice = needsCorrection.value
     ? BACKSPACE_INTRO_VOICE
     : getTargetVoice(
-        currentExercise.value?.correctionTarget ??
+        currentTargetCharacter.value ??
+          currentExercise.value?.correctionTarget ??
           currentExercise.value?.target ??
           '',
       );
 
   if (targetVoice) voice.play(targetVoice);
+  else voice.stop();
 }
 
 function repeatVoice(): void {
@@ -585,6 +731,12 @@ function updatePressedCodes(event: KeyboardEvent): void {
   &__target {
     font-size: clamp(44px, min(5.3vw, 9.5vh), 104px);
     line-height: 1.05;
+  }
+
+  &__target-character--current {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 5px;
   }
 
   &__button {
