@@ -34,6 +34,8 @@ export interface TypingExercise {
   readonly target: string;
   readonly inputRule: ExerciseInputRule;
   readonly targetCode?: string;
+  readonly initialValue?: string;
+  readonly correctionTarget?: string;
 }
 
 export interface TypingLevel {

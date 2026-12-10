@@ -154,6 +154,19 @@ export const TYPING_COURSE: TypingCourse = {
         'ъ',
       ].map(letter),
     },
+    {
+      id: 'ru-backspace',
+      title: 'Клавиша Backspace',
+      exercises: [
+        {
+          target: 'Backspace',
+          targetCode: 'Backspace',
+          inputRule: 'reject-incorrect',
+          initialValue: 'о',
+          correctionTarget: 'а',
+        },
+      ],
+    },
   ],
 };
 

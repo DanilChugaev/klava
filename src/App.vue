@@ -33,6 +33,10 @@
       </p>
 
       <strong class="game__target">{{ targetLabel }}</strong>
+
+      <p v-if="needsCorrection" role="status">
+        Сотри неверную букву. Нажми клавишу со стрелкой влево.
+      </p>
     </div>
 
     <div v-else-if="showIntro" class="game__prompt game__intro">
@@ -93,10 +97,30 @@
         v-for="(_, index) in currentLevel.exercises"
         :key="index"
         class="game__cell"
-        :class="{ 'game__cell--current': index === exerciseIndex }"
+        :class="{
+          'game__cell--current': index === exerciseIndex,
+          'game__cell--incorrect': index === exerciseIndex && needsCorrection,
+        }"
         :aria-current="index === exerciseIndex ? 'step' : undefined"
+        :aria-label="
+          index === exerciseIndex && needsCorrection
+            ? `Неверная буква ${currentExercise?.initialValue}. Сотри её.`
+            : undefined
+        "
       >
-        {{ acceptedCharacters[index]?.toUpperCase() }}
+        {{
+          (index === exerciseIndex && needsCorrection
+            ? currentExercise?.initialValue
+            : acceptedCharacters[index]
+          )?.toUpperCase()
+        }}
+
+        <span
+          v-if="index === exerciseIndex && needsCorrection"
+          aria-hidden="true"
+        >
+          ×
+        </span>
       </li>
     </ol>
 
@@ -145,6 +169,7 @@ import { KEY_FEEDBACK_DURATION_MS } from './constants';
 import { loadProgress, saveProgress } from './progress';
 import {
   getTargetVoice,
+  BACKSPACE_INTRO_VOICE,
   INTRO_VOICE,
   FIRST_LEVEL_COMPLETE_VOICE,
   REPEAT_LEVEL_COMPLETE_VOICE,
@@ -181,6 +206,7 @@ const keyFeedback = ref<KeyFeedback>();
 const lastAcceptedKeyIsHome = ref<boolean>();
 const lastCompletionWasFirst = ref(false);
 const hasLevelCompletion = ref(false);
+const needsCorrection = ref(false);
 
 const voice = useVoice();
 
@@ -213,14 +239,22 @@ const targetKey = computed(() => {
   const exercise = currentExercise.value;
   if (!exercise) return undefined;
 
+  if (exercise.correctionTarget && !needsCorrection.value) {
+    return KEYBOARD_KEYS.find(
+      key => key.symbols?.ru === exercise.correctionTarget,
+    );
+  }
+
   return exercise.targetCode
     ? KEYBOARD_KEYS.find(key => key.code === exercise.targetCode)
     : KEYBOARD_KEYS.find(key => key.symbols?.ru === exercise.target);
 });
 const targetLabel = computed(() =>
-  currentExercise.value?.targetCode === 'Enter'
-    ? 'Enter'
-    : currentExercise.value?.target.toUpperCase(),
+  currentExercise.value?.correctionTarget && !needsCorrection.value
+    ? currentExercise.value.correctionTarget.toUpperCase()
+    : currentExercise.value?.targetCode
+      ? currentExercise.value.target
+      : currentExercise.value?.target.toUpperCase(),
 );
 const activeFinger = computed(() => targetKey.value?.fingers?.[0]);
 const showHomePosition = computed(() => showIntro.value);
@@ -235,8 +269,12 @@ const showReturnHint = computed(() => lastAcceptedKeyIsHome.value === false);
 const currentVoice = computed<VoiceSequence | undefined>(() => {
   if (showIntro.value) return INTRO_VOICE;
 
+  if (needsCorrection.value) return BACKSPACE_INTRO_VOICE;
+
   if (currentExercise.value)
-    return getTargetVoice(currentExercise.value.target);
+    return getTargetVoice(
+      currentExercise.value.correctionTarget ?? currentExercise.value.target,
+    );
 
   if (!hasLevelCompletion.value) return undefined;
 
@@ -258,6 +296,7 @@ function startLevel(): void {
   acceptedCharacters.value = [];
   lastAcceptedKeyIsHome.value = undefined;
   exerciseIndex.value = 0;
+  needsCorrection.value = Boolean(currentExercise.value?.initialValue);
   lastCompletionWasFirst.value = false;
   hasLevelCompletion.value = false;
   playCurrentTarget();
@@ -287,6 +326,7 @@ function selectLevel(index: number): void {
   levelIndex.value = index;
   acceptedCharacters.value = [];
   exerciseIndex.value = null;
+  needsCorrection.value = false;
   lastAcceptedKeyIsHome.value = undefined;
   lastCompletionWasFirst.value = false;
   hasLevelCompletion.value = false;
@@ -324,21 +364,37 @@ function handleKeyboardEvent(event: KeyboardEvent): void {
   if (!exercise || index === null || event.type !== 'keydown') return;
   if (event.repeat || event.isComposing || event.defaultPrevented) return;
   if (event.ctrlKey || event.altKey || event.metaKey) return;
+
+  if (exercise.correctionTarget && needsCorrection.value) {
+    if (event.code !== 'Backspace') return;
+
+    event.preventDefault();
+    needsCorrection.value = false;
+
+    showKeyFeedback(event.code, 'correct');
+    playCurrentTarget();
+    
+    return;
+  }
+
   const key = KEYBOARD_KEYS.find(candidate => candidate.code === event.code);
   const character = getRussianSymbol(event.code);
-  const isCorrect = exercise.targetCode
-    ? event.code === exercise.targetCode
-    : character === exercise.target;
+  const isCorrect = exercise.correctionTarget
+    ? character === exercise.correctionTarget
+    : exercise.targetCode
+      ? event.code === exercise.targetCode
+      : character === exercise.target;
 
-  if (!exercise.targetCode && !character) return;
+  if ((!exercise.targetCode || exercise.correctionTarget) && !character) return;
 
   showKeyFeedback(event.code, isCorrect ? 'correct' : 'incorrect');
 
   if (isCorrect) {
-    acceptedCharacters.value.push(exercise.target);
-    lastAcceptedKeyIsHome.value = exercise.targetCode
-      ? undefined
-      : key?.isHome === true;
+    acceptedCharacters.value.push(exercise.correctionTarget ?? exercise.target);
+    lastAcceptedKeyIsHome.value =
+      exercise.targetCode && !exercise.correctionTarget
+        ? undefined
+        : key?.isHome === true;
     exerciseIndex.value = index + 1;
     playProgressVoice();
   } else {
@@ -384,7 +440,13 @@ function completeCurrentLevel(): void {
 }
 
 function playCurrentTarget(): void {
-  const targetVoice = getTargetVoice(currentExercise.value?.target ?? '');
+  const targetVoice = needsCorrection.value
+    ? BACKSPACE_INTRO_VOICE
+    : getTargetVoice(
+        currentExercise.value?.correctionTarget ??
+          currentExercise.value?.target ??
+          '',
+      );
 
   if (targetVoice) voice.play(targetVoice);
 }
@@ -576,7 +638,7 @@ function updatePressedCodes(event: KeyboardEvent): void {
     place-items: center;
     min-height: clamp(32px, min(3.3vw, 5.8vh), 66px);
     min-width: clamp(32px, min(3.3vw, 5.8vh), 66px);
-    padding: 0 4px;
+    padding: 4px;
     border: 1px solid var(--color-border);
     border-radius: 6px;
     font-size: clamp(20px, min(2vw, 3.7vh), 40px);
@@ -585,6 +647,12 @@ function updatePressedCodes(event: KeyboardEvent): void {
     &--current {
       outline: 2px solid var(--color-text);
       outline-offset: -2px;
+    }
+
+    &--incorrect {
+      color: #9a2020;
+      border: 2px solid #9a2020;
+      background-color: #ffe5e5;
     }
   }
 
