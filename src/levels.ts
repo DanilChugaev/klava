@@ -10,6 +10,11 @@ const syllable = (target: string): TypingExercise => ({
   inputRule: 'correct-incorrect',
 });
 
+const word = (target: string): TypingExercise => ({
+  target,
+  inputRule: 'correct-incorrect',
+});
+
 export const FIRST_LEVEL: TypingLevel = {
   id: 'ru-home-a-o',
   title: 'А и О',
@@ -266,6 +271,56 @@ export const TYPING_COURSE: TypingCourse = {
       id: 'ru-syllables-19',
       title: 'Слоги 19',
       exercises: ['це'].map(syllable),
+    },
+    {
+      id: 'ru-words-1',
+      title: 'Слова 1',
+      exercises: ['кот', 'дом', 'сок'].map(word),
+    },
+    {
+      id: 'ru-words-2',
+      title: 'Слова 2',
+      exercises: ['сыр', 'мак', 'жук'].map(word),
+    },
+    {
+      id: 'ru-words-3',
+      title: 'Слова 3',
+      exercises: ['мяч', 'чай', 'шар'].map(word),
+    },
+    {
+      id: 'ru-words-4',
+      title: 'Слова 4',
+      exercises: ['кит', 'мама', 'папа'].map(word),
+    },
+    {
+      id: 'ru-words-5',
+      title: 'Слова 5',
+      exercises: ['окно', 'вода', 'луна'].map(word),
+    },
+    {
+      id: 'ru-words-6',
+      title: 'Слова 6',
+      exercises: ['рыба', 'лиса', 'коза'].map(word),
+    },
+    {
+      id: 'ru-words-7',
+      title: 'Слова 7',
+      exercises: ['сова', 'жаба', 'стол'].map(word),
+    },
+    {
+      id: 'ru-words-8',
+      title: 'Слова 8',
+      exercises: ['заяц', 'мишка', 'кукла'].map(word),
+    },
+    {
+      id: 'ru-words-9',
+      title: 'Слова 9',
+      exercises: ['шапка', 'лодка', 'трава'].map(word),
+    },
+    {
+      id: 'ru-words-10',
+      title: 'Слова 10',
+      exercises: ['крыша', 'песня', 'озеро'].map(word),
     },
   ],
 };
