@@ -182,6 +182,91 @@ export const TYPING_COURSE: TypingCourse = {
       title: 'Слоги 2',
       exercises: ['лу', 'ра', 'ки'].map(syllable),
     },
+    {
+      id: 'ru-syllables-3',
+      title: 'Слоги 3',
+      exercises: ['ми', 'му', 'ме', 'мя'].map(syllable),
+    },
+    {
+      id: 'ru-syllables-4',
+      title: 'Слоги 4',
+      exercises: ['пи', 'пу', 'пе', 'пя'].map(syllable),
+    },
+    {
+      id: 'ru-syllables-5',
+      title: 'Слоги 5',
+      exercises: ['си', 'су', 'се', 'ся'].map(syllable),
+    },
+    {
+      id: 'ru-syllables-6',
+      title: 'Слоги 6',
+      exercises: ['ли', 'ле', 'ля', 'ри'].map(syllable),
+    },
+    {
+      id: 'ru-syllables-7',
+      title: 'Слоги 7',
+      exercises: ['ру', 'ре', 'ря', 'ку'].map(syllable),
+    },
+    {
+      id: 'ru-syllables-8',
+      title: 'Слоги 8',
+      exercises: ['ке', 'тя', 'ни', 'ну'].map(syllable),
+    },
+    {
+      id: 'ru-syllables-9',
+      title: 'Слоги 9',
+      exercises: ['не', 'ня', 'ви', 'ву'].map(syllable),
+    },
+    {
+      id: 'ru-syllables-10',
+      title: 'Слоги 10',
+      exercises: ['ве', 'вя', 'би', 'бу'].map(syllable),
+    },
+    {
+      id: 'ru-syllables-11',
+      title: 'Слоги 11',
+      exercises: ['бе', 'бя', 'ди', 'ду'].map(syllable),
+    },
+    {
+      id: 'ru-syllables-12',
+      title: 'Слоги 12',
+      exercises: ['де', 'дя', 'ги', 'гу'].map(syllable),
+    },
+    {
+      id: 'ru-syllables-13',
+      title: 'Слоги 13',
+      exercises: ['ге', 'зи', 'зу', 'зе'].map(syllable),
+    },
+    {
+      id: 'ru-syllables-14',
+      title: 'Слоги 14',
+      exercises: ['жи', 'жу', 'же', 'хи'].map(syllable),
+    },
+    {
+      id: 'ru-syllables-15',
+      title: 'Слоги 15',
+      exercises: ['ху', 'хе', 'фи', 'фу'].map(syllable),
+    },
+    {
+      id: 'ru-syllables-16',
+      title: 'Слоги 16',
+      exercises: ['фе', 'ши', 'шу', 'ше'].map(syllable),
+    },
+    {
+      id: 'ru-syllables-17',
+      title: 'Слоги 17',
+      exercises: ['чи', 'чу', 'че', 'щи'].map(syllable),
+    },
+    {
+      id: 'ru-syllables-18',
+      title: 'Слоги 18',
+      exercises: ['щу', 'ще', 'ци', 'цу'].map(syllable),
+    },
+    {
+      id: 'ru-syllables-19',
+      title: 'Слоги 19',
+      exercises: ['це'].map(syllable),
+    },
   ],
 };
 
