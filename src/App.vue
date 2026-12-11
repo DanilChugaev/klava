@@ -57,10 +57,10 @@
       <button
         class="game__voice-button"
         type="button"
-        aria-label="Послушать подсказку о домиках"
+        aria-label="Повторить подсказку"
         @click="repeatVoice"
       >
-        🔊 Послушать
+        🔊 Повторить подсказку
       </button>
 
       <button class="game__button" type="button" @click="startLevel">
@@ -80,10 +80,10 @@
       <button
         class="game__voice-button"
         type="button"
-        aria-label="Послушать поздравление"
+        aria-label="Повторить подсказку"
         @click="repeatVoice"
       >
-        🔊 Послушать
+        🔊 Повторить подсказку
       </button>
 
       <button class="game__button" type="button" @click="startNextLevel">
@@ -98,6 +98,16 @@
         Начать уровень
       </button>
     </div>
+
+    <button
+      v-if="exerciseIndex !== null"
+      class="game__voice-button"
+      type="button"
+      aria-label="Повторить подсказку"
+      @click="repeatVoice"
+    >
+      🔊 Повторить подсказку
+    </button>
 
     <ol
       v-if="exerciseIndex !== null"
@@ -189,16 +199,6 @@
       <p v-if="showReturnHint" class="game__hint" role="status">
         Верни пальчик в домик
       </p>
-
-      <button
-        v-if="exerciseIndex !== null"
-        class="game__voice-button"
-        type="button"
-        aria-label="Повторить голосовую подсказку"
-        @click="repeatVoice"
-      >
-        🔊 Повторить подсказку
-      </button>
     </div>
   </main>
 </template>
