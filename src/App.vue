@@ -337,6 +337,8 @@ const currentVoice = computed<VoiceSequence | undefined>(() => {
   if (needsCorrection.value || incorrectCharacter.value)
     return BACKSPACE_INTRO_VOICE;
 
+  if (isCorrectionTypingExercise.value) return undefined;
+
   if (currentExercise.value)
     return getTargetVoice(
       currentTargetCharacter.value ??
@@ -581,6 +583,11 @@ function completeCurrentLevel(): void {
 function playCurrentTarget(): void {
   if (incorrectCharacter.value) {
     voice.play(BACKSPACE_INTRO_VOICE);
+    return;
+  }
+
+  if (isCorrectionTypingExercise.value) {
+    voice.stop();
     return;
   }
 

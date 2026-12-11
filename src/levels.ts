@@ -5,6 +5,11 @@ const letter = (target: string): TypingExercise => ({
   inputRule: 'reject-incorrect',
 });
 
+const syllable = (target: string): TypingExercise => ({
+  target,
+  inputRule: 'correct-incorrect',
+});
+
 export const FIRST_LEVEL: TypingLevel = {
   id: 'ru-home-a-o',
   title: 'А и О',
@@ -166,6 +171,16 @@ export const TYPING_COURSE: TypingCourse = {
           correctionTarget: 'а',
         },
       ],
+    },
+    {
+      id: 'ru-syllables-1',
+      title: 'Слоги 1',
+      exercises: ['ма', 'па', 'со'].map(syllable),
+    },
+    {
+      id: 'ru-syllables-2',
+      title: 'Слоги 2',
+      exercises: ['лу', 'ра', 'ки'].map(syllable),
     },
   ],
 };
