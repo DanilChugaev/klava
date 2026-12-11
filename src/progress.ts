@@ -22,26 +22,15 @@ function normalizeCompletedLevelIds(
   let isValid = true;
 
   for (const id of ids) {
-    if (storedIds.has(id) || !levels.some(level => level.id === id)) {
+    if (!levels.some(level => level.id === id)) {
       isValid = false;
     }
     storedIds.add(id);
   }
 
-  const completedLevelIds = new Set<string>();
-  let foundGap = false;
-
-  for (const level of levels) {
-    if (storedIds.has(level.id)) {
-      if (foundGap) {
-        isValid = false;
-        break;
-      }
-      completedLevelIds.add(level.id);
-    } else {
-      foundGap = true;
-    }
-  }
+  const completedLevelIds = new Set(
+    levels.filter(level => storedIds.has(level.id)).map(level => level.id),
+  );
 
   return { completedLevelIds, isValid };
 }

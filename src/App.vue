@@ -240,10 +240,23 @@ const pressedCodes = reactive(new Set<string>());
 const storedProgress = loadProgress(TYPING_COURSE.levels);
 const completedLevelIds = reactive(storedProgress.completedLevelIds);
 const showFirstIntroduction = ref(completedLevelIds.size === 0);
-const initialLevelIndex = Math.min(
-  completedLevelIds.size,
-  TYPING_COURSE.levels.length - 1,
+const lastCompletedLevelIndex = computed(() =>
+  TYPING_COURSE.levels.reduce(
+    (lastIndex, level, index) =>
+      completedLevelIds.has(level.id) ? index : lastIndex,
+    -1,
+  ),
 );
+const availableLevelCount = computed(() =>
+  Math.min(lastCompletedLevelIndex.value + 2, TYPING_COURSE.levels.length),
+);
+const firstIncompleteLevelIndex = TYPING_COURSE.levels.findIndex(
+  level => !completedLevelIds.has(level.id),
+);
+const initialLevelIndex =
+  firstIncompleteLevelIndex === -1
+    ? TYPING_COURSE.levels.length - 1
+    : firstIncompleteLevelIndex;
 const levelIndex = ref(initialLevelIndex);
 const exerciseIndex = ref<number | null>(null);
 const acceptedCharacters = ref<string[]>([]);
@@ -269,9 +282,6 @@ const hasNextLevel = computed(
 const stars = computed(() => completedLevelIds.size);
 
 let canWriteProgress = storedProgress.canWrite;
-const availableLevelCount = computed(() =>
-  Math.min(completedLevelIds.size + 1, TYPING_COURSE.levels.length),
-);
 const completionMessage = computed(() =>
   lastCompletionWasFirst.value
     ? 'Уровень пройден! Ты получаешь звезду.'
