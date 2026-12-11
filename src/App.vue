@@ -54,15 +54,6 @@
       <p>Найди бугорки на А и О. Положи на них указательные пальцы.</p>
       <p>Остальные пальчики положи рядом, как на картинке.</p>
 
-      <button
-        class="game__voice-button"
-        type="button"
-        aria-label="Повторить подсказку"
-        @click="repeatVoice"
-      >
-        🔊 Повторить подсказку
-      </button>
-
       <button class="game__button" type="button" @click="startLevel">
         Начать
       </button>
@@ -76,15 +67,6 @@
       <p v-if="lastCompletionWasFirst" class="game__reward" aria-live="polite">
         ★ Новая звезда!
       </p>
-
-      <button
-        class="game__voice-button"
-        type="button"
-        aria-label="Повторить подсказку"
-        @click="repeatVoice"
-      >
-        🔊 Повторить подсказку
-      </button>
 
       <button class="game__button" type="button" @click="startNextLevel">
         {{ hasNextLevel ? 'Следующий уровень' : 'Повторить уровень' }}
@@ -100,7 +82,7 @@
     </div>
 
     <button
-      v-if="exerciseIndex !== null"
+      v-if="currentVoice"
       class="game__voice-button"
       type="button"
       aria-label="Повторить подсказку"
