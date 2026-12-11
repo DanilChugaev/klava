@@ -428,7 +428,6 @@ function handleKeyboardEvent(event: KeyboardEvent): void {
   updatePressedCodes(event);
 
   if (
-    hasLevelCompletion.value &&
     event.type === 'keydown' &&
     event.code === 'Enter' &&
     !event.repeat &&
@@ -438,8 +437,15 @@ function handleKeyboardEvent(event: KeyboardEvent): void {
     !event.altKey &&
     !event.metaKey
   ) {
-    startNextLevel();
-    return;
+    if (hasLevelCompletion.value) {
+      startNextLevel();
+      return;
+    }
+
+    if (exerciseIndex.value === null) {
+      startLevel();
+      return;
+    }
   }
 
   const exercise = currentExercise.value;
